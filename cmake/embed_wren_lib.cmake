@@ -8,7 +8,7 @@
 
 file(READ "${SRC}" CONTENT)
 file(WRITE "${DST}"
-"// generated from src/advance/bsgl.wren by scripts/embed_wren_lib.cmake - do not edit
+"// generated from src/advance/bsgl.wren by cmake/embed_wren_lib.cmake - do not edit
 static const char* BSGL_WREN_LIB_SOURCE =
 R\"wren(${CONTENT})wren\";
 ")

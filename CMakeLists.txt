@@ -75,15 +75,7 @@ target_include_directories(spine-cpp
     PUBLIC 3rd/spine-runtimes/spine-cpp/spine-cpp/include)
 set_target_properties(spine-cpp PROPERTIES CXX_STANDARD 14)
 
-# DragonBonesCPP: ships no CMake build of its own. The build scripts
-# copy scripts/DragonBonesCPP-CMakeLists.txt in as its CMakeLists.txt;
-# do the same here so that invoking cmake directly also works.
-if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/3rd/DragonBonesCPP/CMakeLists.txt")
-    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/scripts/DragonBonesCPP-CMakeLists.txt"
-                   "${CMAKE_CURRENT_SOURCE_DIR}/3rd/DragonBonesCPP/CMakeLists.txt" COPYONLY)
-endif()
-# no EXCLUDE_FROM_ALL: bsgl links dragonbones (bsgldbones.cpp)
-add_subdirectory(3rd/DragonBonesCPP)
+add_subdirectory(cmake/DragonBonesCPP)
 
 # zlib (required by libspng)
 set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -159,24 +151,20 @@ unset(VERSION)
 unset(BUILD)
 unset(PACKAGE_NAME)
 
-# wren: ships no CMake build of its own (premake-based). The build
-# scripts copy scripts/wren-CMakeLists.txt in as its CMakeLists.txt;
-# do the same here so that invoking cmake directly also works.
-if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/3rd/wren/CMakeLists.txt")
-    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/scripts/wren-CMakeLists.txt"
-                   "${CMAKE_CURRENT_SOURCE_DIR}/3rd/wren/CMakeLists.txt" COPYONLY)
-endif()
-add_subdirectory(3rd/wren)
+add_subdirectory(cmake/wren)
 
 #--- bsgl static library -------------------------------------------------
 # embed src/advance/bsgl.wren as a C string for the wren bindings
 set(BSGL_WREN_INC "${CMAKE_CURRENT_BINARY_DIR}/bsgl.wren.inc")
+set(wrenEmbedScript "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_wren_lib.cmake")
 add_custom_command(OUTPUT "${BSGL_WREN_INC}"
-    COMMAND ${CMAKE_COMMAND}
-        -D SRC=${CMAKE_CURRENT_SOURCE_DIR}/src/advance/bsgl.wren
-        -D DST=${BSGL_WREN_INC}
-        -P ${CMAKE_CURRENT_SOURCE_DIR}/scripts/embed_wren_lib.cmake
-    DEPENDS src/advance/bsgl.wren)
+    COMMAND "${CMAKE_COMMAND}"
+        "-DSRC=${CMAKE_CURRENT_SOURCE_DIR}/src/advance/bsgl.wren"
+        "-DDST=${BSGL_WREN_INC}"
+        -P "${wrenEmbedScript}"
+    DEPENDS src/advance/bsgl.wren "${wrenEmbedScript}"
+    VERBATIM
+)
 set_source_files_properties("${BSGL_WREN_INC}" PROPERTIES GENERATED TRUE)
 
 add_library(bsgl STATIC
@@ -229,6 +217,13 @@ elseif(APPLE)
 else()
     find_package(OpenGL REQUIRED)
     target_link_libraries(bsgl PUBLIC OpenGL::GL)
+endif()
+
+# sources are UTF-8 (include/bsglsprite9.h carries CJK comments); without
+# this MSVC reads them in the system code page (cp936), where the comment
+# tail bytes swallow the newline and hide the SetInsets/Render declarations
+if(MSVC)
+    target_compile_options(bsgl PRIVATE /utf-8)
 endif()
 
 #--- Tutorials -----------------------------------------------------------

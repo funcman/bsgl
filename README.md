@@ -22,6 +22,10 @@ cmake -S . -B build
 cmake --build build --config Release
 ```
 
+The CMake rules for the libraries built directly from their submodule
+sources (DragonBonesCPP, wren) live in `cmake/<LibraryName>/` - one
+directory per third-party library.
+
 The static library lands in `build/lib/<Config>`, the SDL3 runtime in
 `build/bin/<Config>`.
 
